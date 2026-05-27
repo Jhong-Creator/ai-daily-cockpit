@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AI驾驶舱">
+  <link rel="manifest" id="manifest-link">
+  <title>AI 每日驾驶舱</title>
+  <style>
+    :root {
+      --ink: #17201b;
+      --muted: #5e6a63;
+      --line: #d9e0da;
+      --paper: #f7f5ee;
+      --panel: #ffffff;
+      --mint: #d7efe3;
+      --green: #1e6d48;
+      --green-light: #e8f5ee;
+      --gold: #b66b24;
+      --blue: #315f8d;
+      --red: #c0392b;
+      --shadow: 0 2px 12px rgba(23,32,27,0.08);
+      --radius: 14px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(80px + var(--safe-bottom));
+      overscroll-behavior-y: contain;
+    }
+
+    button, textarea, input { font: inherit; }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #15221b 0%, #1a3528 100%);
+      color: #f3f0e8;
+      padding: 20px 20px 24px;
+      padding-top: calc(20px + env(safe-area-inset-top, 0px));
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .header .date {
+      font-size: 14px;
+      color: #a8c4b2;
+    }
+
+    .streak-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(215,239,227,0.15);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 13px;
+      color: #bce9cf;
+    }
+
+    .principle-bar {
+      background: rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: #dfe8e1;
+      line-height: 1.5;
+    }
+
+    /* ── Tab nav ── */
+    .tab-nav {
+      display: flex;
+      gap: 0;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 99;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tab-nav::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: none;
+      padding: 14px 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      position: relative;
+      white-space: nowrap;
+      transition: color 0.2s;
+    }
+
+    .tab-btn.active {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 20%;
+      right: 20%;
+      height: 3px;
+      background: var(--green);
+      border-radius: 3px 3px 0 0;
+    }
+
+    .tab-btn .tab-icon {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 2px;
+    }
+
+    /* ── Content ── */
+    .content {
+      padding: 16px;
+    }
+
+    .tab-page {
+      display: none;
+    }
+
+    .tab-page.active {
+      display: block;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card h3 .icon {
+      font-size: 18px;
+    }
+
+    /* ── Input fields ── */
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap textarea,
+    .input-wrap input[type="text"] {
+      width: 100%;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      background: #fbfaf6;
+      padding: 14px;
+      padding-right: 48px;
+      color: var(--ink);
+      font-size: 16px;
+      resize: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+
+    .input-wrap textarea:focus,
+    .input-wrap input[type="text"]:focus {
+      outline: none;
+      border-color: var(--green);
+      background: #fff;
+    }
+
+    .input-wrap textarea {
+      min-height: 100px;
+    }
+
+    .input-wrap input[type="text"] {
+      height: 50px;
+    }
+
+    /* ── Voice button ── */
+    .voice-btn {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--green-light);
+      color: var(--green);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.2s;
+    }
+
+    .voice-btn:active {
+      transform: scale(0.92);
+    }
+
+    .voice-btn.recording {
+      background: var(--red);
+      color: white;
+      animation: pulse-ring 1.2s ease infinite;
+    }
+
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(192,57,43,0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(192,57,43,0); }
+      100% { box-shadow: 0 0 0 0 rgba(192,57,43,0); }
+    }
+
+    .voice-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* ── Checklist ── */
+    .checklist {
+      display: grid;
+      gap: 2px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid #f0ede5;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .check-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      margin-top: 1px;
+      accent-color: var(--green);
+      flex-shrink: 0;
+    }
+
+    .check-item span {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    /* ── Prompt template ── */
+    .prompt-card {
+      background: linear-gradient(135deg, #f2f7f4, #e8f0ec);
+      border: 1px solid #cfe3d8;
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .prompt-text {
+      white-space: pre-wrap;
+      font-size: 14px;
+      color: #1b3a2a;
+      line-height: 1.65;
+    }
+
+    .copy-btn {
+      margin-top: 14px;
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: var(--green);
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.2s;
+    }
+
+    .copy-btn:active {
+      opacity: 0.85;
+    }
+
+    /* ── Tips ── */
+    .tip-list {
+      list-style: none;
+    }
+
+    .tip-list li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid #f0ede5;
+      font-size: 15px;
+    }
+
+    .tip-list li:last-child { border-bottom: none; }
+
+    .tip-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--mint);
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* ── Pill tags ── */
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 12px;
+      background: #fbfaf6;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* ── Rhythm cards ── */
+    .rhythm-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #faf8f1;
+      border: 1px solid var(--line);
+      margin-bottom: 10px;
+    }
+
+    .rhythm-card:last-child { margin-bottom: 0; }
+
+    .rhythm-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--mint);
+      color: var(--green);
+      font-size: 14px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .rhythm-card p {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── History ── */
+    .history-item {
+      padding: 14px;
+      border-bottom: 1px solid #f0ede5;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .history-item:active {
+      background: #f5f3ec;
+    }
+
+    .history-item:last-child { border-bottom: none; }
+
+    .history-date {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .history-preview {
+      font-size: 14px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-detail {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .history-detail.open { display: block; }
+
+    .history-field {
+      margin-bottom: 10px;
+    }
+
+    .history-field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .history-field-value {
+      font-size: 14px;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 15px; }
+
+    /* ── Bottom bar ── */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 12px 16px;
+      padding-bottom: calc(12px + var(--safe-bottom));
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--line);
+      z-index: 200;
+      display: flex;
+      gap: 10px;
+    }
+
+    .save-btn {
+      flex: 1;
+      height: 50px;
+      border: none;
+      border-radius: 14px;
+      background: var(--green);
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.2s;
+    }
+
+    .save-btn:active {
+      opacity: 0.85;
+    }
+
+    .save-btn.saved {
+      background: #2d8a5e;
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      top: calc(20px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #15221b;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      pointer-events: none;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Voice status ── */
+    .voice-status {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: rgba(21,34,27,0.95);
+      color: white;
+      padding: 24px 32px;
+      border-radius: 20px;
+      text-align: center;
+      opacity: 0;
+      transition: all 0.25s;
+      pointer-events: none;
+      z-index: 998;
+    }
+
+    .voice-status.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .voice-status .wave {
+      width: 60px;
+      height: 40px;
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .voice-status .wave span {
+      display: inline-block;
+      width: 4px;
+      background: #bce9cf;
+      border-radius: 2px;
+      animation: wave-bar 0.8s ease-in-out infinite;
+    }
+
+    .voice-status .wave span:nth-child(1) { height: 12px; animation-delay: 0s; }
+    .voice-status .wave span:nth-child(2) { height: 24px; animation-delay: 0.1s; }
+    .voice-status .wave span:nth-child(3) { height: 16px; animation-delay: 0.2s; }
+    .voice-status .wave span:nth-child(4) { height: 28px; animation-delay: 0.3s; }
+    .voice-status .wave span:nth-child(5) { height: 12px; animation-delay: 0.4s; }
+
+    @keyframes wave-bar {
+      0%, 100% { transform: scaleY(0.5); }
+      50% { transform: scaleY(1.2); }
+    }
+
+    .voice-status p {
+      font-size: 15px;
+      margin-top: 8px;
+    }
+
+    /* ── Utility ── */
+    .sr-only {
+      position: absolute; width: 1px; height: 1px;
+      overflow: hidden; clip: rect(0,0,0,0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-top">
+      <div>
+        <h1>AI 每日驾驶舱</h1>
+        <div class="date" id="today"></div>
+      </div>
+      <div class="streak-badge" id="streak">
+        <span>🔥</span>
+        <span id="streakCount">0</span> 天连续
+      </div>
+    </div>
+    <div class="principle-bar">
+      先定义问题，再召唤 AI。人负责判断，AI 负责扩展和加速。
+    </div>
+  </header>
+
+  <!-- Tab navigation -->
+  <nav class="tab-nav" id="tabNav">
+    <button class="tab-btn active" data-tab="today">
+      <span class="tab-icon">✍️</span>今日
+    </button>
+    <button class="tab-btn" data-tab="triggers">
+      <span class="tab-icon">⚡</span>触发
+    </button>
+    <button class="tab-btn" data-tab="toolkit">
+      <span class="tab-icon">🧰</span>工具
+    </button>
+    <button class="tab-btn" data-tab="history">
+      <span class="tab-icon">📋</span>记录
+    </button>
+  </nav>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- Tab: 今日 -->
+    <div class="tab-page active" id="page-today">
+      <div class="card">
+        <h3><span class="icon">🎯</span> 今日三问</h3>
+
+        <div class="field-group">
+          <label class="field-label" for="goal">今天最重要的一件事</label>
+          <div class="input-wrap">
+            <input id="goal" type="text" placeholder="写下你今天最重要的事...">
+            <button class="voice-btn" data-target="goal" title="语音输入" aria-label="语音输入">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="task">哪部分可以让 AI 帮忙？</label>
+          <div class="input-wrap">
+            <textarea id="task" placeholder="想、写、查、改、练或检查..."></textarea>
+            <button class="voice-btn" data-target="task" title="语音输入" aria-label="语音输入">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="verify">如何验证 AI 的结果？</label>
+          <div class="input-wrap">
+            <textarea id="verify" placeholder="判断它有没有错的方式..."></textarea>
+            <button class="voice-btn" data-target="verify" title="语音输入" aria-label="语音输入">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">🌙</span> 今日复盘</h3>
+        <div class="field-group">
+          <div class="input-wrap">
+            <textarea id="reflection" placeholder="今天在哪个瞬间想起了用 AI？它帮我节省了什么？下次怎么问得更好？"></textarea>
+            <button class="voice-btn" data-target="reflection" title="语音输入" aria-label="语音输入">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="pill-row">
+          <span class="pill">问题比答案重要</span>
+          <span class="pill">判断比生成重要</span>
+          <span class="pill">沉淀比炫技重要</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: 触发器 -->
+    <div class="tab-page" id="page-triggers">
+      <div class="card">
+        <h3><span class="icon">⚡</span> AI 使用触发器</h3>
+        <p style="font-size:14px;color:var(--muted);margin-bottom:14px;">遇到以下场景时，试试让 AI 帮忙</p>
+        <div class="checklist">
+          <label class="check-item">
+            <input type="checkbox" data-key="trigger-start">
+            <span>我还没想清楚，先让 AI 帮我梳理问题。</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-key="trigger-draft">
+            <span>我要写东西，先让 AI 给我一个初稿。</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-key="trigger-review">
+            <span>我已经有方案，让 AI 扮演反对者挑错。</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-key="trigger-meeting">
+            <span>我要开会或汇报，让 AI 帮我准备问题和结构。</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-key="trigger-library">
+            <span>这个场景可复用，记录到场景库。</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">💡</span> 每日提醒</h3>
+        <ul class="tip-list">
+          <li><span class="tip-num">1</span><span>今天只抓 1-3 件真正重要的事。</span></li>
+          <li><span class="tip-num">2</span><span>遇到复杂任务，先让 AI 帮你想一轮。</span></li>
+          <li><span class="tip-num">3</span><span>所有 AI 输出都要问：它可能错在哪里？</span></li>
+          <li><span class="tip-num">4</span><span>把好场景沉淀到团队资料库。</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Tab: 工具 -->
+    <div class="tab-page" id="page-toolkit">
+      <div class="prompt-card">
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;"><span>📝</span> 万能提示词模板</h3>
+        <div class="prompt-text" id="promptText">我的需求 / 问题是：
+我已有的资源 / 材料是：
+我希望 AI 帮我产出的东西是：
+这个结果要给谁看 / 用在什么场景：
+重要程度是：
+截止时间是：
+
+请先不要直接回答，先帮我确认你还需要哪些信息。
+最后请指出：这个结果里哪些地方可能不准确，我应该如何验证。</div>
+        <button class="copy-btn" id="copyPrompt">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          复制模板到剪贴板
+        </button>
+      </div>
+
+      <div class="card">
+        <h3><span class="icon">📅</span> 节奏提醒</h3>
+        <div class="rhythm-card">
+          <div class="rhythm-badge">周</div>
+          <p>每周五：选出本周最有用的 1 个 AI 场景，整理进场景库。</p>
+        </div>
+        <div class="rhythm-card">
+          <div class="rhythm-badge">月</div>
+          <p>每月最后一天：复盘哪些工作已经可以被 AI 流程化。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: 记录 -->
+    <div class="tab-page" id="page-history">
+      <div class="card">
+        <h3><span class="icon">📋</span> 历史记录</h3>
+        <div id="historyList">
+          <div class="empty-state">
+            <div class="icon">📝</div>
+            <p>还没有记录<br>保存今天的第一条吧</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom bar -->
+  <div class="bottom-bar">
+    <button class="save-btn" id="save">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      保存今日记录
+    </button>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Voice status -->
+  <div class="voice-status" id="voiceStatus">
+    <div class="wave">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <p>正在聆听...</p>
+  </div>
+
+  <script>
+    // ── Data ──
+    const fields = ["goal", "task", "verify", "reflection"];
+    const today = new Date();
+    const dateKey = today.toISOString().slice(0, 10);
+    const storageKey = `ai-cockpit-${dateKey}`;
+
+    // ── Init date display ──
+    document.getElementById("today").textContent = today.toLocaleDateString("zh-CN", {
+      year: "numeric", month: "long", day: "numeric", weekday: "long"
+    });
+
+    // ── Load saved data ──
+    function loadData() {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      fields.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = saved[id] || "";
+      });
+      document.querySelectorAll("input[type='checkbox']").forEach(box => {
+        box.checked = Boolean(saved[box.dataset.key]);
+      });
+    }
+    loadData();
+
+    // ── Streak calculation ──
+    function calcStreak() {
+      let streak = 0;
+      const d = new Date(today);
+      while (true) {
+        const key = `ai-cockpit-${d.toISOString().slice(0, 10)}`;
+        const data = JSON.parse(localStorage.getItem(key) || "{}");
+        if (data.goal || data.task || data.reflection) {
+          streak++;
+          d.setDate(d.getDate() - 1);
+        } else if (streak === 0) {
+          break;
+        } else {
+          break;
+        }
+      }
+      document.getElementById("streakCount").textContent = streak;
+    }
+    calcStreak();
+
+    // ── Tab switching ──
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-page").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`page-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    // ── Toast ──
+    function showToast(text) {
+      const toast = document.getElementById("toast");
+      toast.textContent = text;
+      toast.classList.add("show");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    // ── Save ──
+    document.getElementById("save").addEventListener("click", () => {
+      const data = {};
+      fields.forEach(id => data[id] = document.getElementById(id).value);
+      document.querySelectorAll("input[type='checkbox']").forEach(box => {
+        data[box.dataset.key] = box.checked;
+      });
+      data._savedAt = new Date().toISOString();
+      localStorage.setItem(storageKey, JSON.stringify(data));
+
+      const btn = document.getElementById("save");
+      btn.classList.add("saved");
+      btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg> 已保存`;
+      setTimeout(() => {
+        btn.classList.remove("saved");
+        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> 保存今日记录`;
+      }, 2000);
+
+      showToast("已保存今日记录 ✓");
+      calcStreak();
+      loadHistory();
+    });
+
+    // ── Copy prompt ──
+    document.getElementById("copyPrompt").addEventListener("click", async () => {
+      const text = document.getElementById("promptText").textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("模板已复制 ✓");
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("模板已复制 ✓");
+      }
+    });
+
+    // ── Voice input (Web Speech API) ──
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let activeRecognition = null;
+    let activeVoiceBtn = null;
+
+    document.querySelectorAll(".voice-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const targetId = btn.dataset.target;
+        const targetEl = document.getElementById(targetId);
+
+        if (activeRecognition) {
+          activeRecognition.stop();
+          if (activeVoiceBtn === btn) return;
+        }
+
+        if (!SpeechRecognition) {
+          showToast("此浏览器不支持语音输入");
+          return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = "zh-CN";
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        const voiceStatus = document.getElementById("voiceStatus");
+        let finalTranscript = targetEl.value;
+        if (finalTranscript && !finalTranscript.endsWith("\n") && !finalTranscript.endsWith(" ")) {
+          finalTranscript += " ";
+        }
+        const baseLen = finalTranscript.length;
+
+        btn.classList.add("recording");
+        voiceStatus.classList.add("show");
+        activeRecognition = recognition;
+        activeVoiceBtn = btn;
+
+        recognition.onresult = (event) => {
+          let interim = "";
+          let final = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              final += transcript;
+            } else {
+              interim += transcript;
+            }
+          }
+          if (final) finalTranscript += final;
+          targetEl.value = finalTranscript + interim;
+          targetEl.scrollTop = targetEl.scrollHeight;
+        };
+
+        recognition.onend = () => {
+          btn.classList.remove("recording");
+          voiceStatus.classList.remove("show");
+          activeRecognition = null;
+          activeVoiceBtn = null;
+          targetEl.focus();
+        };
+
+        recognition.onerror = (event) => {
+          btn.classList.remove("recording");
+          voiceStatus.classList.remove("show");
+          activeRecognition = null;
+          activeVoiceBtn = null;
+          if (event.error === "not-allowed") {
+            showToast("请允许麦克风权限");
+          } else if (event.error !== "aborted") {
+            showToast("语音识别出错，请重试");
+          }
+        };
+
+        recognition.start();
+      });
+    });
+
+    // ── History ──
+    function loadHistory() {
+      const container = document.getElementById("historyList");
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k.startsWith("ai-cockpit-")) keys.push(k);
+      }
+      keys.sort().reverse();
+
+      if (keys.length === 0) {
+        container.innerHTML = `<div class="empty-state"><div class="icon">📝</div><p>还没有记录<br>保存今天的第一条吧</p></div>`;
+        return;
+      }
+
+      let html = "";
+      keys.forEach(k => {
+        const d = k.replace("ai-cockpit-", "");
+        const data = JSON.parse(localStorage.getItem(k) || "{}");
+        const preview = data.goal || data.task || data.reflection || "（空记录）";
+        const isToday = d === dateKey;
+
+        const triggers = [];
+        if (data["trigger-start"]) triggers.push("梳理问题");
+        if (data["trigger-draft"]) triggers.push("AI 初稿");
+        if (data["trigger-review"]) triggers.push("挑错");
+        if (data["trigger-meeting"]) triggers.push("会议准备");
+        if (data["trigger-library"]) triggers.push("场景库");
+
+        html += `<div class="history-item" data-key="${k}">
+          <div class="history-date">${isToday ? "今天" : d}${isToday ? " (当前)" : ""}</div>
+          <div class="history-preview">${preview}</div>
+          <div class="history-detail">
+            ${data.goal ? `<div class="history-field"><div class="history-field-label">最重要的事</div><div class="history-field-value">${escapeHtml(data.goal)}</div></div>` : ""}
+            ${data.task ? `<div class="history-field"><div class="history-field-label">AI 帮忙部分</div><div class="history-field-value">${escapeHtml(data.task)}</div></div>` : ""}
+            ${data.verify ? `<div class="history-field"><div class="history-field-label">验证方式</div><div class="history-field-value">${escapeHtml(data.verify)}</div></div>` : ""}
+            ${data.reflection ? `<div class="history-field"><div class="history-field-label">复盘</div><div class="history-field-value">${escapeHtml(data.reflection)}</div></div>` : ""}
+            ${triggers.length ? `<div class="history-field"><div class="history-field-label">触发器</div><div class="pill-row">${triggers.map(t => `<span class="pill">${t}</span>`).join("")}</div></div>` : ""}
+          </div>
+        </div>`;
+      });
+
+      container.innerHTML = html;
+
+      container.querySelectorAll(".history-item").forEach(item => {
+        item.addEventListener("click", () => {
+          const detail = item.querySelector(".history-detail");
+          detail.classList.toggle("open");
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML.replace(/\n/g, "<br>");
+    }
+
+    loadHistory();
+
+    // ── Auto-save draft every 30s ──
+    setInterval(() => {
+      const data = {};
+      let hasContent = false;
+      fields.forEach(id => {
+        data[id] = document.getElementById(id).value;
+        if (data[id]) hasContent = true;
+      });
+      document.querySelectorAll("input[type='checkbox']").forEach(box => {
+        data[box.dataset.key] = box.checked;
+      });
+      if (hasContent) {
+        data._savedAt = new Date().toISOString();
+        data._draft = true;
+        localStorage.setItem(storageKey, JSON.stringify(data));
+      }
+    }, 30000);
+  </script>
+</body>
+</html>
